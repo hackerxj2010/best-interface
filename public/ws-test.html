@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><body>
+<h2>WebSocket Test</h2>
+<div id="status">Testing...</div>
+<pre id="log" style="background:#f0f0f0;padding:10px;margin-top:10px;max-height:400px;overflow:auto;"></pre>
+<script>
+const log = document.getElementById('log');
+const status = document.getElementById('status');
+function addLine(msg) {
+  log.textContent += new Date().toISOString().slice(11,19) + ' ' + msg + '\n';
+}
+addLine('Starting WebSocket test...');
+const ws = new WebSocket('ws://localhost:8282/ws');
+ws.onopen = () => {
+  addLine('CONNECTED!');
+  status.textContent = '✅ CONNECTED';
+  status.style.color = 'green';
+  ws.send(JSON.stringify({type:'subscribe_session', sessionId:'browser-test-' + Date.now()}));
+  addLine('Sent subscribe_session');
+};
+ws.onmessage = (e) => {
+  addLine('RECEIVED: ' + e.data.slice(0,200));
+};
+ws.onerror = (e) => {
+  addLine('ERROR: ' + (e.message || 'unknown error'));
+  status.textContent = '❌ ERROR';
+  status.style.color = 'red';
+};
+ws.onclose = (e) => {
+  addLine('CLOSED: code=' + e.code + ' reason=' + e.reason);
+  if(status.textContent === 'Testing...') {
+    status.textContent = '❌ FAILED (code=' + e.code + ')';
+    status.style.color = 'red';
+  }
+};
+addLine('WebSocket created, waiting...');
+</script>
+</body></html>
